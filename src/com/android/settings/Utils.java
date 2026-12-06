@@ -225,6 +225,14 @@ public final class Utils extends com.android.settingslib.Utils {
     }
 
     public static boolean isWifiOnly(Context context) {
+        // AGS-W09 等 WiFi-only 平板没有电话硬件（无 android.hardware.telephony
+        // feature），但 QCOM 电话栈仍会把 MOBILE 网络类型注册进
+        // ConnectivityService，导致 isNetworkSupported(TYPE_MOBILE) 返回 true。
+        // 以 FEATURE_TELEPHONY 作为权威判据，避免设置里出现 Cellular networks
+        // 等蜂窝入口。
+        if (!context.getPackageManager().hasSystemFeature(PackageManager.FEATURE_TELEPHONY)) {
+            return true;
+        }
         ConnectivityManager cm = (ConnectivityManager)context.getSystemService(
                 Context.CONNECTIVITY_SERVICE);
         return (cm.isNetworkSupported(ConnectivityManager.TYPE_MOBILE) == false);
@@ -791,6 +799,13 @@ public final class Utils extends com.android.settingslib.Utils {
      * TODO: See bug 16533525.
      */
     public static boolean showSimCardTile(Context context) {
+        // AGS-W09 等 WiFi-only 平板没有电话硬件，但 QCOM 电话栈仍以
+        // persist.radio.multisim.config=dsds 注册双卡，getSimCount() 会
+        // 返回 2，导致设置主页出现「SIM 卡」入口。以 FEATURE_TELEPHONY
+        // 作为权威判据，无该 feature 的设备不显示 SIM 卡相关设置。
+        if (!context.getPackageManager().hasSystemFeature(PackageManager.FEATURE_TELEPHONY)) {
+            return false;
+        }
         final TelephonyManager tm =
                 (TelephonyManager) context.getSystemService(Context.TELEPHONY_SERVICE);
 
