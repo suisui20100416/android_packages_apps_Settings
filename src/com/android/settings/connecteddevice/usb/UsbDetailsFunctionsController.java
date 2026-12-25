@@ -17,6 +17,7 @@
 package com.android.settings.connecteddevice.usb;
 
 import static android.hardware.usb.UsbPortStatus.DATA_ROLE_DEVICE;
+import static android.hardware.usb.UsbPortStatus.DATA_ROLE_NONE;
 import static android.net.ConnectivityManager.TETHERING_USB;
 
 import android.content.Context;
@@ -88,7 +89,9 @@ public class UsbDetailsFunctionsController extends UsbDetailsController
 
     @Override
     protected void refresh(boolean connected, long functions, int powerRole, int dataRole) {
-        if (!connected || dataRole != DATA_ROLE_DEVICE) {
+        // Legacy gadgets without a dual-role USB port report DATA_ROLE_NONE; they
+        // are always the data device, so allow selecting USB functions as well.
+        if (!connected || (dataRole != DATA_ROLE_DEVICE && dataRole != DATA_ROLE_NONE)) {
             mProfilesContainer.setEnabled(false);
         } else {
             // Functions are only available in device mode
